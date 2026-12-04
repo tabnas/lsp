@@ -1,5 +1,13 @@
 # tabnas/lsp
 
+<!-- tabnas-badges -->
+[![npm](https://tabnas.github.io/status/badges/lsp-npm.svg)](https://www.npmjs.com/package/@tabnas/lsp)
+[![CI](https://github.com/tabnas/lsp/actions/workflows/ci.yml/badge.svg)](https://github.com/tabnas/lsp/actions/workflows/ci.yml)
+[![go](https://tabnas.github.io/status/badges/lsp-go.svg)](https://pkg.go.dev/github.com/tabnas/lsp/go)
+[![crates.io](https://tabnas.github.io/status/badges/lsp-crate.svg)](https://crates.io/crates/tabnas-lsp)
+[![tabnas standard](https://tabnas.github.io/status/badges/lsp-standard.svg)](https://tabnas.github.io/status/)
+<!-- /tabnas-badges -->
+
 The tabnas language server and language-server generator.
 
 One LSP server serves **every** tabnas grammar: fleet plugins,
