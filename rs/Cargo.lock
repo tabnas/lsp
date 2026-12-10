@@ -151,7 +151,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-abnf"
-version = "0.4.19"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2b83e8443ad234fb1fce77529c6a5dd1178d7bbd02e1fb5764dbce1a825911b8"
 dependencies = [
  "indexmap",
  "regex",
@@ -163,7 +165,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-bnf"
-version = "0.1.28"
+version = "0.1.33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b5f7e389fb289899a5fae18d3cf207475599e09af9b1bf847e35d438566d3937"
 dependencies = [
  "indexmap",
  "regex",
@@ -174,7 +178,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-csv"
-version = "0.6.4"
+version = "0.6.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6bba62bd179db5439f87c703d7d274910089ce9f35758edde309f6def4cedfd1"
 dependencies = [
  "indexmap",
  "serde",
@@ -185,7 +191,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-ebnf"
-version = "0.1.13"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4d47734e3ce0c92e43f0c053a37ed9e70109678c6bd0ac45217e7408c16295f2"
 dependencies = [
  "indexmap",
  "regex",
@@ -196,7 +204,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-feed"
-version = "0.6.14"
+version = "0.6.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "89f316cd7a084533b9dde361a0d6ae172a31ce693b64c9591ca4f3f88fd32da5"
 dependencies = [
  "indexmap",
  "regex",
@@ -207,7 +217,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-gbnf"
-version = "0.1.16"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "685bc75ce2f025129a22e640e9958cad4c38b10a66e561055d83d4b1f93ac07f"
 dependencies = [
  "indexmap",
  "regex",
@@ -218,14 +230,18 @@ dependencies = [
 
 [[package]]
 name = "tabnas-hoover"
-version = "0.3.13"
+version = "0.3.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c698d75b6f591bd051d740d75f7f571ef747a50a4f92db191d2907b171233be1"
 dependencies = [
  "tabnas-parser",
 ]
 
 [[package]]
 name = "tabnas-ini"
-version = "0.5.16"
+version = "0.5.24"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c59e75ad2b9a53231a5ec8cbf685ae7c577dbb80f1a62aefe8fdf657b1e4dc8d"
 dependencies = [
  "indexmap",
  "serde_json",
@@ -236,7 +252,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-json"
-version = "0.5.15"
+version = "0.5.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c0df1bc235e56fa6d25b251a4929f2dad8eeb175cff7bd80732680390997d9de"
 dependencies = [
  "regex",
  "serde_json",
@@ -245,7 +263,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-json5"
-version = "0.5.13"
+version = "0.5.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3e7917a859af55708276467cb11fd6fd45884c71a6282025404cdded611ce290"
 dependencies = [
  "indexmap",
  "regex",
@@ -256,7 +276,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-jsonc"
-version = "0.5.12"
+version = "0.5.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8aeb7542cd0fe36a91dac56a3e05facf8112606762666d06d2f82560dd8da61f"
 dependencies = [
  "serde_json",
  "tabnas-jsonic",
@@ -265,7 +287,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-jsonic"
-version = "0.7.7"
+version = "0.7.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9597c07e9524bcfaa0f8c5a3e34e2469d6cdc4c6b006d70f5b7c7608392b4db4"
 dependencies = [
  "indexmap",
  "regex",
@@ -276,7 +300,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-jsonl"
-version = "0.1.14"
+version = "0.1.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0638fb82c3d30e571b954bb14cf62d1cc6c061378d45b54036790fb90ef6d30f"
 dependencies = [
  "serde_json",
  "tabnas-json",
@@ -309,7 +335,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-parser"
-version = "0.12.11"
+version = "0.12.22"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e747c5630cb841b6d6d1a683c0c020c4c7892fe6eed976c6448491d9a73de3b9"
 dependencies = [
  "indexmap",
  "regex",
@@ -319,7 +347,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-toml"
-version = "0.5.14"
+version = "0.5.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7bc9a1f26d257cccf098885fe76bc1a3621d6f096894e67bdbc75d0124446c86"
 dependencies = [
  "indexmap",
  "regex",
@@ -330,7 +360,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-xml"
-version = "0.7.14"
+version = "0.7.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5e83551c898535c6cb9c28856e138f02f444e1e226cf2efe1e06c29493523ae7"
 dependencies = [
  "indexmap",
  "regex",
@@ -340,7 +372,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-yaml"
-version = "0.5.21"
+version = "0.5.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7ac292b1a06617d8b7936c93379aefd02eb34bb51b52c5ce4e81cb8514dec68e"
 dependencies = [
  "indexmap",
  "regex",
@@ -351,7 +385,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-zon"
-version = "0.5.14"
+version = "0.5.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92aad33a6e585e06a5dcf255820131b5c1e14b664f934c88ee03bf7bf141dbff"
 dependencies = [
  "indexmap",
  "serde",
