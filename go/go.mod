@@ -20,7 +20,10 @@ go 1.24.7
 //     ancestor, so under minimal version selection a v0.0.0- pseudo-version
 //     LOSES to the released v0.8.11 and the pin does nothing.
 //
-// Neither trap applies to a real tag. Local dev and CI still resolve the
-// sibling checkout via `make go-work` rather than a committed replace,
-// which would break `go install` consumers.
-require github.com/tabnas/parser/go v0.12.11
+// Neither trap applies to a real tag. The requirement names the engine's
+// latest release, and CI builds against it from the module proxy, with no
+// workspace, as a consumer does (admin ADR-34). `make go-work` points a
+// local build at a sibling engine checkout for local work only; neither
+// that go.work nor a replace is ever committed, since a replace would also
+// break `go install` consumers.
+require github.com/tabnas/parser/go v0.12.22

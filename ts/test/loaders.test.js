@@ -391,7 +391,8 @@ describe('lsp-shared-fixture-drift', () => {
   it('json-grammar.json matches the engine fixture when the sibling is present', () => {
     // Derive-don't-duplicate: the shared grammar is a copy of the
     // engine's builder fixture; this gate keeps the copy honest in any
-    // checkout that has the sibling (local fleet and CI both do).
+    // checkout that has the sibling (a local fleet checkout does; CI
+    // clones no other repository, admin ADR-34).
     const sibling = path.join(
       __dirname, '..', '..', '..', 'parser', 'ts', 'test',
       'json-builder.fixture.json')

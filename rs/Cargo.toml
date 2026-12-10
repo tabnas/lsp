@@ -52,41 +52,37 @@ fleet = [
 ]
 
 [dependencies]
-# The engine is consumed as a SIBLING CHECKOUT, the standard tabnas
-# development model: clone https://github.com/tabnas/parser next to this
-# repo. The engine is on crates.io as tabnas-parser, but this committed
-# manifest stays path-only (crates-release.yml rewrites the path when it
-# publishes), so there is no registry version to fall back on.
-tabnas = { package = "tabnas-parser", path = "../../parser/rs" }
+# The engine comes from crates.io, as tabnas-parser, at the version
+# Cargo.lock records: every tabnas crate this manifest names is a
+# published release, so the build resolves what a consumer resolves
+# (admin ADR-34).
+tabnas = { package = "tabnas-parser", version = "0.12.22" }
 # The registry (ts/data/registry.json, embedded), the conformance fixtures
 # (test/fixtures/*.json), grammar specs, workspace manifests and the
 # JSON-RPC messages are all read and written with serde.
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 
-# Every crate below is a sibling checkout too, and cargo reads each one's
-# manifest to resolve the graph whether or not its feature is on, so all
-# of them must be present to build at all -- together with the siblings
-# THEY name: bnf under the three compilers; json under jsonic; jsonic under
-# the grammars layered on it; hoover under ini; xml under feed.
-# ci/rust/run.sh checks the list before cargo runs.
+# Every crate below comes from crates.io too, at its latest release, and
+# Cargo.lock records the whole graph, the crates they depend on in turn
+# included, whether or not a feature is on.
 
 # `dialects`
-tabnas-abnf = { path = "../../abnf/rs", optional = true }
-tabnas-ebnf = { path = "../../ebnf/rs", optional = true }
-tabnas-gbnf = { path = "../../gbnf/rs", optional = true }
+tabnas-abnf = { version = "0.5.1", optional = true }
+tabnas-ebnf = { version = "0.2.2", optional = true }
+tabnas-gbnf = { version = "0.2.1", optional = true }
 
 # `fleet`: the registry's routed grammars that have a Rust port and a
 # `make()`.
-tabnas-csv = { path = "../../csv/rs", optional = true }
-tabnas-feed = { path = "../../feed/rs", optional = true }
-tabnas-ini = { path = "../../ini/rs", optional = true }
-tabnas-json = { path = "../../json/rs", optional = true }
-tabnas-json5 = { path = "../../json5/rs", optional = true }
-tabnas-jsonc = { path = "../../jsonc/rs", optional = true }
-tabnas-jsonic = { path = "../../jsonic/rs", optional = true }
-tabnas-jsonl = { path = "../../jsonl/rs", optional = true }
-tabnas-toml = { path = "../../toml/rs", optional = true }
-tabnas-xml = { path = "../../xml/rs", optional = true }
-tabnas-yaml = { path = "../../yaml/rs", optional = true }
-tabnas-zon = { path = "../../zon/rs", optional = true }
+tabnas-csv = { version = "0.6.11", optional = true }
+tabnas-feed = { version = "0.6.21", optional = true }
+tabnas-ini = { version = "0.5.24", optional = true }
+tabnas-json = { version = "0.5.21", optional = true }
+tabnas-json5 = { version = "0.5.20", optional = true }
+tabnas-jsonc = { version = "0.5.18", optional = true }
+tabnas-jsonic = { version = "0.7.12", optional = true }
+tabnas-jsonl = { version = "0.1.20", optional = true }
+tabnas-toml = { version = "0.5.23", optional = true }
+tabnas-xml = { version = "0.7.20", optional = true }
+tabnas-yaml = { version = "0.5.34", optional = true }
+tabnas-zon = { version = "0.5.20", optional = true }

@@ -1,13 +1,15 @@
 # ci/
 
 One CI script lives here: `rust/run.sh`, the Rust gate, which the
-`ci-rust` job in `ci.yml` runs and which you can run locally against a
-sibling parser checkout (it formats, builds, tests, runs the doctests
-and clippy, and checks `rs/Cargo.lock`, all through the MSRV toolchain).
-The other workflows under `.github/workflows/` carry their own steps:
-`ci.yml` builds and tests the TypeScript and Go runtimes against the
-same sibling parser checkout, and `docs.yml` runs the prose gate
-(`make prose` runs the same check locally).
+`ci-rust` job in `ci.yml` runs and which you can run locally as it is
+(it formats, builds, tests, runs the doctests, clippy and rustdoc, all
+through the MSRV toolchain and with every cargo command `--locked`, so
+every crate comes from crates.io at the version `rs/Cargo.lock`
+records). The other workflows under `.github/workflows/` carry their
+own steps: `ci.yml` builds and tests the TypeScript and Go runtimes
+against the engine releases their manifests name, from npm and the Go
+module proxy, with no other repository cloned, and `docs.yml` runs the
+prose gate (`make prose` runs the same check locally).
 
 To change CI, edit `.github/workflows/` in a reviewed pull request.
 Session credentials push workflow files (admin `DECISIONS.md` ADR-8, as

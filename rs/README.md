@@ -50,10 +50,9 @@ in one place, and a thin binary. Every part is complete:
   jsonc, jsonic, jsonl, toml, xml, yaml, zon. The library never needs
   it: a host supplies its own parsers through `MakeInstance`.
 
-Both are off by default. Every optional crate is a sibling checkout and
-cargo reads each manifest to resolve, feature on or off, so all of them
-(and the siblings they name: bnf, hoover) must be present to build;
-`ci/rust/run.sh` checks the list first.
+Both are off by default. Every optional crate comes from crates.io, and
+`Cargo.lock` records each of them, with the crates they name in turn
+(bnf, hoover), whether its feature is on or off.
 
 ### The engine contract used
 
@@ -276,21 +275,11 @@ dependents, so `tabnas-lsp` alone does not put `tabnas` in your extern
 prelude, and the examples above that name `tabnas::Tabnas` would not
 resolve.
 
-A git dependency works too: `tabnas-lsp = { git =
-"https://github.com/tabnas/lsp" }` with a `[patch]` entry redirecting
-`tabnas` at your own checkout or git reference. The library needs no
-feature; a host never links the fleet. The optional dialect and fleet
-crates are path dependencies of this manifest as well, and cargo
-resolves a git dependency's optional path dependencies only for the
-features a consumer turns on (a checkout of this repository, by
-contrast, needs every sibling present to build at all, whatever the
-features). So a consumer that turns `dialects` or `fleet` on supplies
-what the feature links, each from its own repository under
-`[patch."https://github.com/tabnas/lsp"]`, and what each of those names
-by path in turn, a table per repository: the engine everywhere;
-`tabnas-bnf` under the three compilers; `tabnas-jsonic` under csv,
-feed, ini, json5, jsonc, toml, xml, yaml and zon; `tabnas-json` under
-jsonic and jsonl; `tabnas-xml` under feed; `tabnas-hoover` under ini.
+A git dependency works too, for a commit not yet released:
+`tabnas-lsp = { git = "https://github.com/tabnas/lsp" }`. Every
+dependency this manifest names, the optional dialect and fleet crates
+included, comes from crates.io, so cargo resolves it with no `[patch]`
+table. The library needs no feature; a host never links the fleet.
 
 ## Test
 
@@ -304,7 +293,8 @@ cargo clippy --all-targets --all-features -- -D warnings
 ```
 
 `ci/rust/run.sh` runs the same commands through the MSRV toolchain
-(`rust-version` in `Cargo.toml`), checks that every sibling the manifest
-names is present, checks the lock, and is what CI runs. The random
+(`rust-version` in `Cargo.toml`), each `--locked`, so that every crate
+comes from crates.io at the version `Cargo.lock` records, adds rustdoc
+with warnings denied, and is what CI runs. The random
 sweep against the TypeScript core (see Parity) is run by hand:
 `cargo test --test parity_sweep -- --ignored --nocapture`.

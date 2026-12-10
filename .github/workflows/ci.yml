@@ -2,16 +2,15 @@
 #
 # Standalone rather than a polyglot-ci.yml caller: the repo follows the
 # ts/ + go/ + rs/ fleet layout but the TS half ships plain CommonJS with
-# no build step, and CI points the Go half at the sibling engine checkout
-# through a go.work (go.mod requires a released engine, and builds
-# against it when there is no checkout).
+# no build step, and each job here owns a toolchain the others suppress.
 #
-# All three jobs clone the parser as a sibling and use it at main: the
-# ts/ generator tests link its built ts/ into the servers they generate
-# (the ts/ package itself installs the engine from the registry), go/'s
-# `make test-go` go.work and rs/'s `path = "../../parser/rs"` dependency
-# resolve the engine to it. That is the point — this repo tracks engine
-# contract work that may be unreleased.
+# No job clones another repository. The ts/ package installs the engine
+# from npm, at the version ts/package-lock.json records, and its
+# generator tests run the servers they generate on that installed
+# engine; go/ resolves the engine from the module proxy, at the release
+# go/go.mod requires, with no workspace; and rs/ takes every crate from
+# crates.io, at the versions rs/Cargo.lock records. Each port is built
+# and tested as a consumer installs it (admin ADR-34).
 #
 # Action refs use version tags for readability; Renovate
 # (helpers:pinGitHubActionDigests) pins them to commit SHAs automatically.
@@ -34,26 +33,15 @@ jobs:
         run: git config --global core.autocrlf false
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          path: lsp
 
       - name: Use Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
         with:
           node-version: "24.x"
 
-      - name: Clone the engine
-        shell: bash
-        run: git clone --depth 1 https://github.com/tabnas/parser.git parser
-
-      - name: Build the engine
-        shell: bash
-        working-directory: parser/ts
-        run: npm i && npm run build
-
       - name: Install
         shell: bash
-        working-directory: lsp/ts
+        working-directory: ts
         run: npm i
 
       # The suite includes the generator end-to-end tests, which RUN a
@@ -67,7 +55,7 @@ jobs:
       # MSRV.
       - name: Test
         shell: bash
-        working-directory: lsp/ts
+        working-directory: ts
         env:
           TABNAS_LSP_GO_E2E: "0"
           TABNAS_LSP_RUST_E2E: "0"
@@ -84,7 +72,7 @@ jobs:
       # the suite (ts/test/geneditors.test.js).
       - name: Registry sanity
         shell: bash
-        working-directory: lsp/ts
+        working-directory: ts
         run: >-
           node -e "const r=require('./data/registry.json');
           if(!Array.isArray(r.entries)||0===r.entries.length)
@@ -101,8 +89,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          path: lsp
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
         with:
@@ -119,34 +105,27 @@ jobs:
         with:
           node-version: "24.x"
 
-      - name: Clone the engine
-        shell: bash
-        run: git clone --depth 1 https://github.com/tabnas/parser.git parser
-
-      # make go-work points the module at the sibling engine checkout
-      # (a committed replace would break `go install` consumers), then
-      # vets and runs the suite — including the cross-runtime
-      # conformance fixtures that keep this port honest against the
-      # canonical TS pipeline.
+      # The module builds against the engine release go.mod requires,
+      # from the module proxy, with no workspace (GOWORK=off), then vets
+      # and runs the suite — including the cross-runtime conformance
+      # fixtures that keep this port honest against the canonical TS
+      # pipeline.
       - name: Test
         shell: bash
-        working-directory: lsp
+        working-directory: go
+        env:
+          GOWORK: "off"
         run: |
-          make build-go
-          cd go && go vet ./... && go test ./...
+          go build ./...
+          go vet ./...
+          go test ./...
 
       # The generator's Go end-to-end case, against the pinned Go above.
-      # The engine must be built first: test/generate.test.js links the
-      # built ../parser/ts into the servers it generates, exactly as it
-      # does in the node job.
-      - name: Build the engine
-        shell: bash
-        working-directory: parser/ts
-        run: npm i && npm run build
-
+      # The generated module takes this checkout's go/ by a replace, and
+      # the engine from the module proxy.
       - name: Generator end-to-end (Go target)
         shell: bash
-        working-directory: lsp/ts
+        working-directory: ts
         env:
           TABNAS_LSP_RUST_E2E: "0"
         run: |
@@ -159,38 +138,12 @@ jobs:
   # say different things. Its conformance suite runs the same
   # test/fixtures/lsp-conformance.json sections the node and Go jobs run,
   # which is what keeps the port honest against the canonical pipeline.
+  # Every crate comes from crates.io, at the version rs/Cargo.lock
+  # records, and the gate runs every cargo command --locked.
   ci-rust:
     runs-on: ubuntu-latest
     steps:
-      # Checked out into a NAMED directory, like the other jobs:
-      # rs/Cargo.toml takes the engine as `path = "../../parser/rs"`,
-      # which resolves relative to rs/, so the engine has to sit beside
-      # this checkout rather than inside it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          path: lsp
-
-      # Every path dependency of rs/Cargo.toml is a sibling checkout, and
-      # cargo reads each one's manifest to resolve the graph whether or
-      # not its feature is on. So the dialect compilers behind `dialects`
-      # and the grammars behind `fleet` are cloned beside the engine,
-      # together with the siblings THEY name (bnf under the compilers;
-      # json, jsonic, hoover and xml under the grammars), which cargo
-      # reads the same way. ci/rust/run.sh checks the manifest's list
-      # before cargo runs, so a crate added there without a clone here
-      # fails with the name of the missing checkout. One line per clone:
-      # a transient task reports as it goes.
-      - name: Clone the sibling crates
-        shell: bash
-        run: |
-          SIBLINGS="parser bnf abnf ebnf gbnf json jsonic jsonc json5 jsonl csv ini hoover toml xml yaml zon feed"
-          total=$(wc -w <<<"$SIBLINGS")
-          n=0
-          for s in $SIBLINGS; do
-            n=$((n + 1))
-            echo "clone: $s ($n of $total)"
-            git clone --depth 1 --quiet "https://github.com/tabnas/$s.git" "$s"
-          done
 
       # Pinned to the MSRV in rs/Cargo.toml rather than to `stable`, so
       # this fails on a change that needs a newer compiler instead of
@@ -210,7 +163,7 @@ jobs:
 
       - name: Rust gate
         shell: bash
-        run: lsp/ci/rust/run.sh
+        run: ci/rust/run.sh
 
       # The generator's Rust end-to-end case, against the MSRV above: it
       # generates a crate over this checkout's rs/ (a path in place of
@@ -224,7 +177,7 @@ jobs:
 
       - name: Generator end-to-end (Rust target)
         shell: bash
-        working-directory: lsp/ts
+        working-directory: ts
         env:
           TABNAS_LSP_GO_E2E: "0"
         run: |
