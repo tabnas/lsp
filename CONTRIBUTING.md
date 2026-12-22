@@ -25,24 +25,20 @@ cd go && go build ./... && go test ./...
 cd rs && cargo build --all-targets && cargo test --all-targets
 ```
 
-The TypeScript and Go sides install published packages, `@tabnas/*` from
-the npm registry and `github.com/tabnas/*/go` from the module proxy. A
-sibling checkout of `tabnas/parser` still matters here, in three places:
+Every side builds against published releases, at the versions the
+manifests and lockfiles name: `@tabnas/*` from the npm registry,
+`github.com/tabnas/*/go` from the module proxy, and the `tabnas-*` crates
+from crates.io. The generator's end-to-end tests in `ts/` run the servers
+they generate on the engine `npm install` put in `ts/node_modules`, and
+`rs/` needs nothing beside this repository. CI
+(`.github/workflows/ci.yml`, which calls no shared workflow) clones no
+other repository, so it tests what a consumer installs.
 
-- the generator's end-to-end tests in `ts/` link a built `../parser/ts`
-  into the servers they generate, so build it first
-  (`cd ../parser/ts && npm i && npm run build`);
-- `make go-work` points `go/` at `../parser/go` when that checkout exists,
-  and at the release `go.mod` pins otherwise;
-- `rs/Cargo.toml` takes the engine, and every dialect compiler and fleet
-  grammar crate, as path dependencies, so `rs/` needs all of them (and the
-  siblings they name in turn) checked out beside this repository. The
-  crates are on crates.io, but the committed manifest stays path-only.
-
-CI (`.github/workflows/ci.yml`, which calls no shared workflow) clones what
-each job needs. To work against unreleased TypeScript siblings, run admin's
-`scripts/link.sh`, which links them over `ts/node_modules/@tabnas/*`. Never
-commit that wiring.
+To work against an unreleased engine, run admin's `scripts/link.sh`,
+which links sibling checkouts over `ts/node_modules/@tabnas/*`; `make
+go-work` points `go/` at `../parser/go` when that checkout exists. Never
+commit that wiring: a test passed against it says nothing of what a
+consumer installs.
 
 ## Commit messages
 

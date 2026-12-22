@@ -55,6 +55,30 @@ script or loop you write, and anything sent to the background.
 
 A quick command that finishes within 30 seconds needs nothing extra.
 
+## Core principle: every port depends on published releases
+
+**Every port depends only on published releases of its dependencies.**
+This is the maintainer's instruction: "for all ports, ts,go,rs, each
+repo MUST use public published versions of deps". It covers TypeScript,
+Go and Rust alike, and every manifest this repository commits:
+
+- **A committed manifest names a published version**: an npm range that
+  the npm registry resolves, a Go module version on the module proxy, a
+  crates.io version. Never a `file:`, `link:` or `portal:` specifier or
+  a bare path, a `replace` that leaves this repository, a committed
+  `go.work`, or a Cargo `path` that leaves this repository. A path inside
+  this repository, to a harness or a benchmark of its own, names no
+  other repository and stays.
+- **CI resolves what a consumer resolves.** Every workflow builds and
+  tests this repository against the registries, at the versions its
+  manifests and lockfiles name. None clones, links or builds another
+  repository in place of a dependency.
+- **A change in another repository arrives by its release.** It is
+  published there first, and this repository's manifest then moves to
+  that release, its latest, as the first core principle has it. A
+  sibling checkout linked for local work is never committed, and a test
+  passed against one says nothing of what a consumer installs.
+
 ## What this project is
 
 The unified tabnas language server and the language-server generator
@@ -84,7 +108,7 @@ reconciled lex trace (semantic tokens), `continuations` /
 |---|---|
 | `ts/` | **Canonical** TypeScript package (`@tabnas/lsp` on npm). Plain CommonJS, no build step. `src/`: `core.js` (protocol-free pipeline), `server.js` (protocol front-end), `registry.js` (routing), `documents.js` (position encoding), `instances.js` (cache/mux/quarantine), `loaders.js` (L1/L2/L3 + firewall), `generate.js` (the generator). Bins: `bin/tabnas-lsp.js`, `bin/tabnas-lsp-gen.js`. |
 | `go/` | Go port — module `github.com/tabnas/lsp/go`. Same pipeline over the Go engine, plus a dependency-free stdio JSON-RPC server (`Serve`). Exists so generated Go servers are real: `tabnas-lsp-gen --runtime go` emits a module over this package. |
-| `rs/` | Rust port of the whole pipeline — crate `tabnas-lsp` (`tabnas_lsp`), a library and the `tabnas-lsp` binary, over the Rust engine as a sibling path dependency (`../../parser/rs`). `src/`: `types.rs` (shared definitions), `documents.rs` (positions in UTF-16 or UTF-8, incremental sync), `instances.rs` (cache, the one mux pair, serialized parses, quarantine), `trace.rs` + `semantic.rs` (reconciled lex trace, CANON map, legend, delta encoding), `analyze.rs`, `outline.rs`, `hover.rs`, `completion.rs` (the `core.js` derivations), `registry.rs` (routing over the tiers, `ts/data/registry.json` embedded), `loaders.rs` (L1 linked grammars, L2 specs, L3 dialects, the firewall), `jsonrpc.rs` + `server.rs` (the protocol front-end), `highlight.rs` (host-facing byte spans), `bin/tabnas-lsp.rs`. Features: `dialects` (L3), `fleet` (the bundled grammars linked into the binary). Exists so Rust hosts (`aless`) use the server's analysis as a dependency, and so `tabnas-lsp --stdio` and `tabnas-lsp-gen --runtime rust` servers run where Node does not. |
+| `rs/` | Rust port of the whole pipeline — crate `tabnas-lsp` (`tabnas_lsp`), a library and the `tabnas-lsp` binary, over the Rust engine, `tabnas-parser` from crates.io. `src/`: `types.rs` (shared definitions), `documents.rs` (positions in UTF-16 or UTF-8, incremental sync), `instances.rs` (cache, the one mux pair, serialized parses, quarantine), `trace.rs` + `semantic.rs` (reconciled lex trace, CANON map, legend, delta encoding), `analyze.rs`, `outline.rs`, `hover.rs`, `completion.rs` (the `core.js` derivations), `registry.rs` (routing over the tiers, `ts/data/registry.json` embedded), `loaders.rs` (L1 linked grammars, L2 specs, L3 dialects, the firewall), `jsonrpc.rs` + `server.rs` (the protocol front-end), `highlight.rs` (host-facing byte spans), `bin/tabnas-lsp.rs`. Features: `dialects` (L3), `fleet` (the bundled grammars linked into the binary). Exists so Rust hosts (`aless`) use the server's analysis as a dependency, and so `tabnas-lsp --stdio` and `tabnas-lsp-gen --runtime rust` servers run where Node does not. |
 | `editors/` | **Generated** (`make gen-editors`) multi-language editor plugins for the unified server. Never hand-edit — `ts/test/geneditors.test.js` gates staleness. |
 | `test/fixtures/` | Cross-runtime fixtures: `json-grammar.json` (the shared pure-data strict-JSON grammar, copied from `parser/ts/test/json-builder.fixture.json` with a drift gate) and `lsp-conformance.json` (the `analyze`, `completions`, `outlines`, `semantic` and `traces` sections every runtime executes). |
 | `ts/data/` | Generated: `registry.json` (from fleet `tabnas.plugin.json` descriptors) and `diagnostic-fixtures.json` (262 cases from the fleet `test/spec` TSV corpus). Both generators refuse to write from a partial fleet checkout. |
@@ -124,29 +148,34 @@ reconciled lex trace (semantic tokens), `continuations` /
 ```bash
 make test          # all three runtimes
 make -C . test-ts  # cd ts && npm test  (node --test)
-make -C . test-go  # go.work over ../parser/go, then go test
+make -C . test-go  # go vet + go test: the engine go.mod requires, or ../parser/go where checked out
 make -C . test-rs  # cd rs && cargo test --all-targets, then clippy
-ci/rust/run.sh     # the full Rust gate CI runs: fmt, doctests, the lock check, MSRV toolchain
+ci/rust/run.sh     # the full Rust gate CI runs: fmt, doctests, rustdoc, every command --locked, MSRV toolchain
 ```
 
 The TS package resolves `@tabnas/parser` from the npm registry: it is a
 `peerDependency` (`">=0"`, see "Releasing") and a `"^0.12.8"`
 devDependency, neither a `file:` path, and the committed
 `ts/package-lock.json` pins the release `npm i` installs
-(`engines.node` is `">=24"`). Admin's `scripts/link.sh` can symlink
-`ts/node_modules/@tabnas/parser` to the sibling checkout instead. The
-suite needs that checkout built either way, because `generate.test.js`
-links `../parser/ts` into the server it generates and runs it — build
-the engine first: `cd ../parser/ts && npm i && npm run build`. The Go
-module's engine floor is the released `go/v0.9.0`; `make go-work`
-(implied by `test-go`) points it at the sibling checkout instead. The Rust crate
-takes the engine as `tabnas = { package = "tabnas-parser", path = "../../parser/rs" }` (it is on
-crates.io, but the committed manifest names it by path alone, so there is
-no registry version to fall back on) and
-declares `rust-version = "1.85"`, the fleet MSRV; `ci/rust/run.sh`
-runs through that toolchain when rustup has it. CI clones the parser as
-a sibling for the same reason in all three jobs: this repo tracks
-engine work that may be unreleased.
+(`engines.node` is `">=24"`). `generate.test.js` links that installed
+engine, `ts/node_modules/@tabnas/parser`, into the Node server it
+generates and runs it, so the suite runs on the release a consumer
+installs. The Go module requires the engine's latest release,
+`go/v0.12.22`, and `go/go.sum` pins it. The Rust crate takes the engine
+as `tabnas = { package = "tabnas-parser", version = "0.12.22" }`, and
+the dialect compilers and fleet grammars behind its features, from
+crates.io, at the versions `rs/Cargo.lock` records, and declares
+`rust-version = "1.85"`, the fleet MSRV; `ci/rust/run.sh` runs every
+cargo command `--locked`, through that toolchain when rustup has it.
+CI clones no other repository in any job: an engine change reaches this
+repository by its release (admin ADR-34).
+
+For local work against an unreleased engine, admin's `scripts/link.sh`
+can symlink `ts/node_modules/@tabnas/parser` to a sibling checkout, and
+`make go-work` (implied by `test-go`) points `go/` at `../parser/go`
+through a gitignored `go.work` when that checkout exists. Neither the
+link nor the `go.work` is ever committed, and a test passed against
+either says nothing of what a consumer installs.
 
 The generator's end-to-end tests RUN what they generate: the Node
 server serves a scripted LSP session over stdio, the Go module is
@@ -393,8 +422,8 @@ re-dispatch.
 ### Never commit the local wiring
 
 Testing against unreleased siblings means symlinked `node_modules`,
-`replace` directives and a workspace. None of it may reach a commit, and
-`git add -A` is how it does:
+`replace` directives, a workspace and a Cargo `path`. None of it may
+reach a commit, and `git add -A` is how it does:
 
 - `go mod edit -replace …=/abs/path` — CI reports it as `replacement
   directory /… does not exist`.
@@ -403,11 +432,12 @@ Testing against unreleased siblings means symlinked `node_modules`,
   leaves `missing go.sum entry` — a *different* error on the commit meant to
   fix the first one. Revert both, and diff them against the last release
   commit.
-- **This repo keeps its workspace deliberately, and inside itself.** The
-  Makefile sets `GO_WORK := $(CURDIR)/go/go.work` and `make go-work` creates
-  it there, gitignored — so use `make test-go` rather than inventing a
-  workspace somewhere else, or manual commands will resolve a different
-  module set than CI does. What the workspace does *not* do is validate the
+- **This repo keeps its local workspace inside itself.** The Makefile sets
+  `GO_WORK := $(CURDIR)/go/go.work` and `make go-work` creates it there,
+  gitignored, when a `../parser` checkout exists — so use `make test-go`
+  rather than inventing a workspace somewhere else. It is for local work
+  only: CI has no such checkout and builds with `GOWORK=off`, against the
+  release `go.mod` requires. What the workspace does *not* do is validate the
   declared version of a module it replaces with a local one — it still
   consults its members' `go.sum` files and writes missing sums to
   `go.work.sum`. That one gap is the whole reason for the `GOWORK=off` run

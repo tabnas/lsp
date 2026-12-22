@@ -19,7 +19,11 @@ const { generate, GenerateError } = require('../src/generate')
 const FIXTURES = path.join(__dirname, '..', '..', 'test', 'fixtures')
 const SPEC_FILE = path.join(FIXTURES, 'json-grammar.json')
 const REPO = path.join(__dirname, '..', '..')
-const PARSER = path.join(REPO, '..', 'parser')
+// The engine a generated Node server runs on in these tests: the one this
+// package installs from npm, at the version ts/package-lock.json records,
+// as a consumer gets it. No checkout beside this one is read (admin
+// ADR-34).
+const ENGINE = path.join(REPO, 'ts', 'node_modules', '@tabnas', 'parser')
 
 function tmp(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix))
@@ -162,7 +166,7 @@ describe('generate-node', () => {
     assert.equal(pkg.dependencies['@tabnas/lsp'],
       require('../package.json').version)
     assert.equal(pkg.dependencies['@tabnas/parser'],
-      require(path.join(PARSER, 'ts', 'package.json')).version)
+      require(path.join(ENGINE, 'package.json')).version)
 
     // Make the generated package's deps resolvable, then RUN it: a
     // scripted client opens a broken document and must get pushed
@@ -170,7 +174,7 @@ describe('generate-node', () => {
     const nm = path.join(out, 'server', 'node_modules')
     fs.mkdirSync(path.join(nm, '@tabnas'), { recursive: true })
     fs.symlinkSync(path.join(REPO, 'ts'), path.join(nm, '@tabnas', 'lsp'), 'dir')
-    fs.symlinkSync(path.join(PARSER, 'ts'), path.join(nm, '@tabnas', 'parser'), 'dir')
+    fs.symlinkSync(ENGINE, path.join(nm, '@tabnas', 'parser'), 'dir')
 
     const { out: stdout } = await lspSession(
       process.execPath,
@@ -232,9 +236,11 @@ describe('generate-go', () => {
         runtime: 'go',
         editors: ['helix'],
         goModule: 'example.com/mydsl-lsp',
+        // This checkout's module, not the published one. The engine
+        // comes from the module proxy, at the version this module's
+        // go.mod requires, as a consumer gets it.
         goReplace: [
           'github.com/tabnas/lsp/go=' + path.join(REPO, 'go'),
-          'github.com/tabnas/parser/go=' + path.join(PARSER, 'go'),
         ],
       })
       assert.ok(res.files.includes('server/main.go'))
@@ -513,15 +519,17 @@ describe('generate-rust', () => {
     assert.deepStrictEqual(feed.get('xml'), ['tabnas'], [...feed])
     assert.ok(!feed.has('jsonic') && !feed.has('json'), 'feed\'s closure needs no jsonic: ' + [...feed.keys()])
     // The map is held to the sibling checkouts wherever the fleet layout
-    // has them: each crate's own [dependencies] path entries.
+    // has them: each crate's own [dependencies] tabnas entries, which name
+    // a crates.io release (admin ADR-34) or, in a checkout from before it,
+    // a sibling by path.
     let checked = 0
     for (const short of ['csv', 'feed', 'ini', 'json', 'json5', 'jsonc', 'jsonic', 'jsonl', 'toml', 'xml', 'yaml', 'zon', 'hoover', 'abnf', 'ebnf', 'gbnf', 'bnf']) {
       const manifest = path.join(REPO, '..', short, 'rs', 'Cargo.toml')
       if (!fs.existsSync(manifest)) continue
       const deps = fs.readFileSync(manifest, 'utf8').split(/^\[/m)
         .find((section) => section.startsWith('dependencies]')) || ''
-      const wanted = [...deps.matchAll(/^tabnas-([a-z0-9]+) = \{ path = "\.\.\/\.\.\/([a-z0-9]+)\/rs"/gm)]
-        .map((m) => m[2]).sort()
+      const wanted = [...deps.matchAll(/^tabnas-([a-z0-9]+) = (?:\{ path = "\.\.\/\.\.\/([a-z0-9]+)\/rs"|[{"])/gm)]
+        .map((m) => m[2] || m[1]).sort()
       const tables = gen(short === 'bnf' || short === 'hoover' ? 'toml' : short)
       const named = tables.has(short)
         ? tables.get(short).filter((c) => c !== 'tabnas').map((c) => c.replace(/^tabnas-/, '')).sort()
